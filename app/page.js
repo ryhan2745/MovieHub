@@ -1,66 +1,60 @@
-import Image from "next/image";
-import styles from "./page.module.css";
-
-export default function Home() {
-  return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.js file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
+import HomePage from "@/src/Components/Modules/HomePage";
+export const metadata = {
+  title: "MovieHub | Watch Movies & TV Series Online in HD",
+  description:
+    "Stream the latest movies and TV series in HD quality on MovieHub. Full cast info, ratings, and more.",
+  keywords:
+    "watch movies online, HD streaming, TV series, MovieHub, movie database",
+  openGraph: {
+    title: "MovieHub | Watch Movies & TV Series Online",
+    description: "Stream the best movies & series in HD quality on MovieHub.",
+    type: "website",
+  },
+};
+export default async function Home({ searchParams }) {
+  try {
+    const res = await fetch("http://localhost:3000/api");
+    if (!res.ok) {
+      throw new Error("Failed to fetch data");
+    }
+    const { movies } = await res.json();
+    let params = await searchParams;
+    let titleQuery = params?.title || "";
+    let filtermovie =
+      titleQuery &&
+      movies.find(
+        (item) => item.title.toLowerCase() === titleQuery.toLowerCase(),
+      );
+    let simillarMovie =
+      titleQuery &&
+      movies.filter(
+        (item) =>
+          item.type === filtermovie?.type && item.title !== filtermovie.title,
+      );
+    // Pagination
+    const page = Number(params?.page) || 1;
+    const limit = 8;
+    const start = (page - 1) * limit;
+    const end = start + limit;
+    const paginatedMovies = movies.slice(start, end);
+    const totalPages = Math.ceil(movies.length / limit);
+    
+    return (
+      <HomePage
+        titleQuery={titleQuery}
+        movies={paginatedMovies}
+        filtermovie={filtermovie}
+        simillarMovie={simillarMovie}
+        currentPage={page}
+        totalPages={totalPages}
+      />
+    );
+  } catch (error) {
+    console.error("Page Error:", error);
+    return (
+      <div className="d-flex bg-danger p-4 justify-content-center">
+        <h1 className="text-white">خطا در دریافت داده‌ها</h1>
+      </div>
+    );
+  }
 }
